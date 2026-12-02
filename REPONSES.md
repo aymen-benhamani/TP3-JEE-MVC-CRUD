@@ -1,43 +1,34 @@
-# Réponses aux questions – TP3 JEE
+# TP 4 : Persistance JDBC
 
-## Question 1 : Pourquoi utiliser forward en cas d'échec et redirect en cas de succès ?
+**Nom :** Aymen BENHAMANI  
+**Filière :** GINF2
 
-En cas d'échec de connexion, on utilise `forward()` pour retourner à la page de connexion et afficher un message d'erreur.
+## Question 1
 
-En cas de succès, on utilise `sendRedirect()` pour envoyer l'utilisateur vers le tableau de bord.
+J'ai modifié la partie accès aux données en ajoutant `ProduitDao`, `ProduitDaoMemoire` et `ProduitDaoJdbc`. J'ai aussi créé `FabriqueConnexion` et adapté `AppInitListener` et `ProduitServlet`. Pour les ventes, j'ai ajouté `VenteDao`, `VenteDaoJdbc` et `VenteServlet`.
 
-Cela permet de séparer les deux situations et d'éviter de renvoyer le formulaire après une connexion réussie.
+Les pages de connexion et le filtre `AuthFilter` sont restés presque identiques. Cela montre l'intérêt du MVC et de l'interface DAO : on peut changer le stockage des données sans modifier toute l'application.
 
-## Question 2 : Que se passe-t-il si on actualise une page après un POST ? Comment éviter ce problème ?
+## Question 2
 
-Si on actualise une page après une requête POST, le navigateur peut envoyer les mêmes données une deuxième fois.
+On ne peut pas utiliser `ORDER BY ?` car le `?` remplace une valeur et non un nom de colonne.
 
-Par exemple, un produit peut être ajouté plusieurs fois.
+Pour sécuriser le tri, j'accepte uniquement les valeurs `nom`, `prix`, `prix_desc` et `stock`. Les autres valeurs utilisent le tri par défaut.
 
-Pour éviter ce problème, on utilise le principe PRG (Post/Redirect/Get) :
-- POST : envoyer les données du formulaire.
-- Redirect : rediriger vers une autre page.
-- GET : afficher le résultat.
+La recherche `' OR '1'='1` est traitée comme du texte grâce à `PreparedStatement`. Elle ne permet donc pas de modifier la requête SQL.
 
-Ainsi, l'actualisation ne répète pas l'ajout du produit.
+## Question 3
 
-## Question 3 : Quel est le risque d'utiliser directement ${produit.nom} dans une JSP ? Comment c:out permet-il de l'éviter ?
+**Avec la transaction :** si l'insertion échoue, `rollback()` annule aussi la diminution du stock. Le stock garde sa valeur initiale.
 
-L'utilisation directe de `${produit.nom}` peut provoquer une attaque XSS si un utilisateur saisit du code JavaScript dans le nom du produit.
+**Sans transaction :** la diminution du stock est déjà enregistrée. Si l'insertion échoue, le stock reste diminué sans qu'une vente soit créée.
 
-Ce code pourrait être exécuté dans le navigateur d'un autre utilisateur.
+La transaction permet donc de garantir que les deux opérations réussissent ou échouent ensemble.
 
-Pour éviter cela, on utilise`<c:out>` qui transforme les caractères spéciaux en texte normal.
+## Question 4
 
-Cela permet d'afficher le nom du produit sans exécuter un éventuel code HTML ou JavaScript.
+On conserve le prix unitaire dans la table `vente` pour garder le prix exact au moment de l'achat. Si le prix du produit change plus tard, les anciennes ventes doivent garder leur ancien prix. Cela permet aussi de calculer correctement le total.
 
-## Question 4 : Quel est l'avantage d'un filtre d'authentification ? Citez deux autres utilisations possibles des filtres.
+## Conclusion
 
-Un filtre d'authentification permet de vérifier si l'utilisateur est connecté avant d'accéder aux pages protégées.
-
-Il évite de répéter le même code de vérification dans plusieurs servlets.
-
-Deux autres utilisations possibles :
-
-1. **Gestion de l'encodage :** configurer l'encodage UTF-8 pour afficher correctement les caractères accentués.
-2. **Journalisation :** enregistrer les requêtes des utilisateurs pour suivre l'activité de l'application.
+Ce TP m'a permis de comprendre comment utiliser JDBC avec MySQL, organiser l'accès aux données avec DAO, protéger les requêtes SQL et utiliser les transactions pour éviter les incohérences.

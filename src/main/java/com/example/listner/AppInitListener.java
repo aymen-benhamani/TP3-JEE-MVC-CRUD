@@ -1,8 +1,10 @@
 
 package com.example.listner;
 
-import com.example.model.ProduitDAO;
+import com.example.dao.ProduitDao;
+import com.example.dao.ProduitDaoJdbc;
 
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
@@ -12,18 +14,10 @@ public class AppInitListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
+        ServletContext context = sce.getServletContext();
 
-        ProduitDAO dao = new ProduitDAO();
+        ProduitDao dao = new ProduitDaoJdbc();
 
-        sce.getServletContext().setAttribute("produitDAO", dao);
-
-        System.out.println("ProduitDAO initialise avec succes !");
-    }
-
-    @Override
-    public void contextDestroyed(ServletContextEvent sce) {
-
-        System.out.println("Application arretee !");
+        context.setAttribute("produitDAO", dao);
     }
 }
-

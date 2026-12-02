@@ -5,9 +5,10 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
+import com.example.dao.ProduitDao;
 import com.example.model.Produit;
-import com.example.model.ProduitDAO;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -19,14 +20,14 @@ import jakarta.servlet.http.HttpSession;
 @WebServlet("/produits")
 public class ProduitServlet extends HttpServlet {
 
-    private ProduitDAO dao;
+    private ProduitDao dao;
 
     @Override
     public void init() throws ServletException {
-        dao = (ProduitDAO) getServletContext().getAttribute("produitDAO");
+        dao = (ProduitDao) getServletContext().getAttribute("produitDAO");
 
         if (dao == null) {
-            throw new ServletException("ProduitDAO introuvable !");
+            throw new ServletException("ProduitDao introuvable !");
         }
     }
 
@@ -37,9 +38,15 @@ public class ProduitServlet extends HttpServlet {
         String action = req.getParameter("action");
 
         if (action == null || action.isEmpty()) {
-            req.setAttribute("produits", dao.findAll());
-            req.getRequestDispatcher("/WEB-INF/views/produits/list.jsp")
-                    .forward(req, resp);
+        	String motCle = req.getParameter("motCle");
+        	String tri = req.getParameter("tri");
+
+        	req.setAttribute("produits", dao.rechercher(motCle, tri));
+        	req.setAttribute("motCle", motCle);
+        	req.setAttribute("tri", tri);
+
+        	req.getRequestDispatcher("/WEB-INF/views/produits/list.jsp")
+        	        .forward(req, resp);
         }
 
         else if ("new".equals(action)) {
@@ -50,15 +57,15 @@ public class ProduitServlet extends HttpServlet {
 
         else if ("edit".equals(action)) {
             try {
-                Long id = Long.parseLong(req.getParameter("id"));
-                Produit produit = dao.findById(id);
+                long id = Long.parseLong(req.getParameter("id"));
+                Optional<Produit> resultat = dao.trouverParId(id);
 
-                if (produit == null) {
+                if (resultat.isEmpty()) {
                     resp.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
 
-                req.setAttribute("produit", produit);
+                req.setAttribute("produit", resultat.get());
                 req.getRequestDispatcher("/WEB-INF/views/produits/form.jsp")
                         .forward(req, resp);
 
@@ -82,8 +89,8 @@ public class ProduitServlet extends HttpServlet {
 
         if ("delete".equals(action)) {
             try {
-                Long id = Long.parseLong(req.getParameter("id"));
-                dao.delete(id);
+                long id = Long.parseLong(req.getParameter("id"));
+                dao.supprimer(id);
 
                 HttpSession session = req.getSession();
                 session.setAttribute("flash", "Produit supprimé avec succès.");
@@ -110,12 +117,13 @@ public class ProduitServlet extends HttpServlet {
         if (idParam != null && !idParam.isEmpty()) {
             try {
                 id = Long.parseLong(idParam);
-            } catch (NumberFormatException e) {
-                resp.sendError(HttpServletResponse.SC_NOT_FOUND);
-                return;
-            }
 
-            if (dao.findById(id) == null) {
+                if (dao.trouverParId(id).isEmpty()) {
+                    resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
+                }
+
+            } catch (NumberFormatException e) {
                 resp.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
@@ -132,9 +140,10 @@ public class ProduitServlet extends HttpServlet {
         BigDecimal prix = null;
 
         try {
-        	 if (prixSaisi == null || prixSaisi.trim().isEmpty()) {
-        	        throw new NumberFormatException();
-        	    }
+            if (prixSaisi == null || prixSaisi.trim().isEmpty()) {
+                throw new NumberFormatException();
+            }
+
             prix = new BigDecimal(prixSaisi);
 
             if (prix.compareTo(BigDecimal.ZERO) <= 0) {
@@ -180,7 +189,11 @@ public class ProduitServlet extends HttpServlet {
             return;
         }
 
-        dao.save(produit);
+        if (id == null) {
+            dao.creer(produit);
+        } else {
+            dao.modifier(produit);
+        }
 
         HttpSession session = req.getSession();
         session.setAttribute("flash",
